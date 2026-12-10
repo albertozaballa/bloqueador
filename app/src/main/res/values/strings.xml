@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Bloquea Dopamina</string>
+    <string name="service_description">Detecta cuando abres los Reels, el feed de Instagram o los Shorts de YouTube y te saca de ahí. No lee ni guarda tu contenido.</string>
+    <string name="blocked_toast">Bloqueado 🧠</string>
+</resources>
