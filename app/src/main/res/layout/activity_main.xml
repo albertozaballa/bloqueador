@@ -22,7 +22,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:textSize="16sp" />
+            android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/btnRefresh"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Actualizar estado" />
 
         <Button
             android:id="@+id/btnAccessibility"
@@ -71,7 +78,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Guardar IDs de Instagram (solo para depurar)" />
+            android:text="Guardar IDs de Instagram y YouTube (solo para depurar)" />
 
         <Button
             android:id="@+id/btnShare"

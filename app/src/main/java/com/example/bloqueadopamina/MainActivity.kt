@@ -22,6 +22,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnAccessibility).setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
+        findViewById<Button>(R.id.btnRefresh).setOnClickListener { refreshStatus() }
 
         bindSwitch(R.id.swIgReels, Prefs.IG_REELS, true)
         bindSwitch(R.id.swIgFeed, Prefs.IG_FEED, true)
@@ -33,11 +34,43 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        status.text = if (isServiceEnabled()) {
-            "✅ Bloqueo activo"
+        refreshStatus()
+    }
+
+    private fun refreshStatus() {
+        val sb = StringBuilder()
+        sb.append(
+            if (isServiceEnabled()) "✅ Activado en Accesibilidad"
+            else "⚠️ No activado en Accesibilidad (Ajustes > Accesibilidad > Bloquea Dopamina)"
+        ).append('\n')
+        sb.append(
+            if (BlockerService.connected) "✅ Servicio funcionando"
+            else "⚠️ Servicio sin arrancar: apágalo y enciéndelo en Accesibilidad"
+        ).append('\n')
+        sb.append("Última actividad vista: ")
+        if (BlockerService.lastEventAt == 0L) {
+            sb.append("ninguna todavía")
         } else {
-            "⚠️ Falta activar el servicio: Ajustes > Accesibilidad > Bloquea Dopamina"
+            sb.append(appName(BlockerService.lastEventPkg)).append(", ").append(ago(BlockerService.lastEventAt))
         }
+        sb.append('\n').append("Último bloqueo: ")
+        if (BlockerService.lastBlockAt == 0L) {
+            sb.append("ninguno todavía")
+        } else {
+            sb.append(BlockerService.lastBlockReason).append(", ").append(ago(BlockerService.lastBlockAt))
+        }
+        status.text = sb.toString()
+    }
+
+    private fun ago(at: Long): String {
+        val s = (System.currentTimeMillis() - at) / 1000
+        return if (s < 60) "hace $s s" else "hace ${s / 60} min"
+    }
+
+    private fun appName(pkg: String): String = when (pkg) {
+        "com.instagram.android" -> "Instagram"
+        "com.google.android.youtube" -> "YouTube"
+        else -> "—"
     }
 
     private fun bindSwitch(id: Int, key: String, default: Boolean) {
@@ -51,7 +84,7 @@ class MainActivity : AppCompatActivity() {
         if (text.isBlank()) {
             Toast.makeText(
                 this,
-                "Aún no hay datos: activa el diagnóstico y abre Instagram unos segundos",
+                "Aún no hay datos: activa el diagnóstico y abre Instagram o YouTube unos segundos",
                 Toast.LENGTH_LONG
             ).show()
             return

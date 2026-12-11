@@ -1,6 +1,7 @@
 package com.example.bloqueadopamina
 
 import android.accessibilityservice.AccessibilityService
+import android.content.Intent
 import android.os.Build
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -14,16 +15,29 @@ import android.widget.Toast
 class BlockerService : AccessibilityService() {
 
     private var lastAction = 0L
-    private var lastDump = 0L
+    private val lastDumps = HashMap<String, Long>()
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        connected = true
+    }
+
+    override fun onUnbind(intent: Intent?): Boolean {
+        connected = false
+        return super.onUnbind(intent)
+    }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
         val pkg = event.packageName?.toString() ?: return
         if (pkg != IG && pkg != YT) return
 
+        lastEventPkg = pkg
+        lastEventAt = System.currentTimeMillis()
+
         val root = rootInActiveWindow ?: return
 
-        if (pkg == IG && Prefs.get(this, Prefs.DEBUG, false)) dump(root)
+        if (Prefs.get(this, Prefs.DEBUG, false)) dump(root, if (pkg == IG) "ig" else "yt")
 
         if (System.currentTimeMillis() - lastAction < 600) return
 
@@ -41,8 +55,8 @@ class BlockerService : AccessibilityService() {
             val inReelsTab = isTabSelected(root, "clips_tab")
             val inReelsViewer = IG_REELS_IDS.any { has(root, IG, it) }
             if (inReelsTab || inReelsViewer) {
-                if (inReelsTab && leaveInstagramTo(root)) return
-                block(back = true)
+                if (inReelsTab && leaveInstagramTo(root, "Reels de Instagram")) return
+                block(back = true, reason = "Reels de Instagram")
                 return
             }
         }
@@ -53,7 +67,9 @@ class BlockerService : AccessibilityService() {
             isScrollingDown(event) &&
             isHome(root)
         ) {
-            if (!leaveInstagramTo(root)) block(back = false)
+            if (!leaveInstagramTo(root, "Inicio de Instagram")) {
+                block(back = false, reason = "Inicio de Instagram")
+            }
         }
     }
 
@@ -69,11 +85,11 @@ class BlockerService : AccessibilityService() {
         }
 
     /** Intenta llevarte a mensajes o perfil. Devuelve true si lo consiguió. */
-    private fun leaveInstagramTo(root: AccessibilityNodeInfo): Boolean {
+    private fun leaveInstagramTo(root: AccessibilityNodeInfo, reason: String): Boolean {
         for (tab in listOf("direct_tab", "profile_tab")) {
             val node = root.findAccessibilityNodeInfosByViewId("$IG:id/$tab").firstOrNull()
             if (node != null && clickNode(node)) {
-                lastAction = System.currentTimeMillis()
+                markBlocked(reason)
                 toast()
                 return true
             }
@@ -85,7 +101,9 @@ class BlockerService : AccessibilityService() {
 
     private fun handleYoutube(root: AccessibilityNodeInfo) {
         if (!Prefs.get(this, Prefs.YT_SHORTS)) return
-        if (YT_SHORTS_IDS.any { has(root, YT, it) }) block(back = true)
+        if (YT_SHORTS_IDS.any { has(root, YT, it) }) {
+            block(back = true, reason = "Shorts de YouTube")
+        }
     }
 
     // ---------- Utilidades ----------
@@ -107,8 +125,14 @@ class BlockerService : AccessibilityService() {
         return n?.performAction(AccessibilityNodeInfo.ACTION_CLICK) ?: false
     }
 
-    private fun block(back: Boolean) {
+    private fun markBlocked(reason: String) {
         lastAction = System.currentTimeMillis()
+        lastBlockAt = lastAction
+        lastBlockReason = reason
+    }
+
+    private fun block(back: Boolean, reason: String) {
+        markBlocked(reason)
         performGlobalAction(if (back) GLOBAL_ACTION_BACK else GLOBAL_ACTION_HOME)
         toast()
     }
@@ -118,10 +142,10 @@ class BlockerService : AccessibilityService() {
     }
 
     /** Modo diagnóstico: guarda solo IDs y estados de las vistas (nunca textos ni contenido). */
-    private fun dump(root: AccessibilityNodeInfo) {
+    private fun dump(root: AccessibilityNodeInfo, name: String) {
         val now = System.currentTimeMillis()
-        if (now - lastDump < 1500) return
-        lastDump = now
+        if (now - (lastDumps[name] ?: 0L) < 1500) return
+        lastDumps[name] = now
 
         val sb = StringBuilder()
         fun walk(n: AccessibilityNodeInfo?, depth: Int) {
@@ -138,7 +162,7 @@ class BlockerService : AccessibilityService() {
             for (i in 0 until n.childCount) walk(n.getChild(i), depth + 1)
         }
         walk(root, 0)
-        Prefs.saveDump(this, sb.toString())
+        Prefs.saveDump(this, name, sb.toString())
     }
 
     override fun onInterrupt() = Unit
@@ -146,6 +170,13 @@ class BlockerService : AccessibilityService() {
     companion object {
         private const val IG = "com.instagram.android"
         private const val YT = "com.google.android.youtube"
+
+        // Estado visible desde la pantalla principal (misma app, mismo proceso).
+        @Volatile var connected = false
+        @Volatile var lastEventPkg = ""
+        @Volatile var lastEventAt = 0L
+        @Volatile var lastBlockAt = 0L
+        @Volatile var lastBlockReason = ""
 
         // IDs de vistas que indican que estás dentro de Reels / Shorts.
         private val IG_REELS_IDS = listOf(
