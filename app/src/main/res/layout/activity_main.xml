@@ -43,7 +43,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Bloquear inicio (feed) de Instagram" />
+            android:text="Inicio de Instagram: ver historias, sin scroll" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/swYtShorts"
@@ -56,6 +56,28 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            android:text="Instagram sigue funcionando para mensajes, perfil y búsqueda. YouTube sigue funcionando para ver vídeos normales." />
+            android:text="Instagram sigue funcionando para mensajes, perfil, búsqueda e historias. YouTube sigue funcionando para ver vídeos normales." />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="32dp"
+            android:text="Diagnóstico"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/swDebug"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Guardar IDs de Instagram (solo para depurar)" />
+
+        <Button
+            android:id="@+id/btnShare"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Compartir diagnóstico" />
     </LinearLayout>
 </ScrollView>
